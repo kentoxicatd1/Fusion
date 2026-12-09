@@ -17,7 +17,7 @@ from PySide6.QtCore import (
     QTimer,
     Signal,
 )
-from PySide6.QtGui import QCloseEvent, QColor, QCursor, QKeyEvent, QKeySequence
+from PySide6.QtGui import QCloseEvent, QColor, QKeyEvent, QKeySequence
 from PySide6.QtWidgets import (
     QAbstractSpinBox,
     QApplication,
@@ -96,7 +96,6 @@ class MainWindow(QMainWindow):
         self._return_page = "music"
         self._selected_playlist: int | None = None
         self._mini_geometry: QRect | None = None
-        self._cursor_position = QPoint()
         self._fullscreen_queue = False
         self._subtitle_preferences: tuple[str, bool] | None = None
         self._theme = DARK
@@ -381,13 +380,6 @@ class MainWindow(QMainWindow):
         self._notice_timer.setSingleShot(True)
         self._notice_timer.setInterval(5500)
         self._notice_timer.timeout.connect(self._clear_notice)
-        self._cursor_timer = QTimer(self)
-        self._cursor_timer.setInterval(110)
-        self._cursor_timer.timeout.connect(self._poll_cursor)
-        self._hide_controls = QTimer(self)
-        self._hide_controls.setSingleShot(True)
-        self._hide_controls.setInterval(3000)
-        self._hide_controls.timeout.connect(self._hide_fullscreen_controls)
         self._queue_animation = QPropertyAnimation(self.queue_panel, b"maximumWidth", self)
         self._queue_animation.setEasingCurve(QEasingCurve.Type.OutCubic)
         self._queue_animation.setDuration(190)
@@ -992,15 +984,13 @@ class MainWindow(QMainWindow):
         self.sidebar.hide()
         self.header.hide()
         self.status_line.hide()
+        self.video_page.controls.hide()
+        self.now_bar.hide()
+        self.video_page.surface.setCursor(Qt.CursorShape.BlankCursor)
         self.content_layout.setContentsMargins(0, 0, 0, 0)
         self.showFullScreen()
-        self._cursor_position = QCursor.pos()
-        self._show_fullscreen_controls()
-        self._cursor_timer.start()
 
     def _exit_fullscreen(self) -> None:
-        self._cursor_timer.stop()
-        self._hide_controls.stop()
         self.video_page.surface.unsetCursor()
         self.now_bar.show()
         self.video_page.controls.show()
@@ -1013,26 +1003,6 @@ class MainWindow(QMainWindow):
             with QSignalBlocker(self.now_bar.queue):
                 self.now_bar.queue.setChecked(True)
             self._toggle_queue(True)
-
-    def _poll_cursor(self) -> None:
-        current = QCursor.pos()
-        if current != self._cursor_position:
-            self._cursor_position = current
-            self._show_fullscreen_controls()
-
-    def _show_fullscreen_controls(self) -> None:
-        self.video_page.surface.unsetCursor()
-        self.video_page.controls.show()
-        self.now_bar.show()
-        self._hide_controls.start()
-
-    def _hide_fullscreen_controls(self) -> None:
-        if QApplication.activePopupWidget() or QApplication.mouseButtons():
-            self._hide_controls.start()
-            return
-        self.video_page.controls.hide()
-        self.now_bar.hide()
-        self.video_page.surface.setCursor(Qt.CursorShape.BlankCursor)
 
     def _toggle_mini(self) -> None:
         if self.isFullScreen():
@@ -1131,8 +1101,6 @@ class MainWindow(QMainWindow):
         action = controls.get(key)
         if action is not None:
             action()
-            if self.isFullScreen():
-                self._show_fullscreen_controls()
             return True
         return False
 

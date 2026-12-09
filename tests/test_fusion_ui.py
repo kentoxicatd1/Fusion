@@ -87,6 +87,38 @@ def test_music_eq_and_video_subtitle_controls(
     qtbot.waitUntil(lambda: window.engine.property("sub-text") == "Star over the sea")
 
 
+@pytest.mark.parametrize("use_button, exit_key", [(True, Qt.Key.Key_Escape), (False, Qt.Key.Key_F)])
+def test_fullscreen_keeps_both_control_bars_hidden(
+    window: MainWindow, qtbot: QtBot, media_fixtures: Path, use_button: bool, exit_key: Qt.Key
+) -> None:
+    video = MediaItem(str(media_fixtures / "videos" / "no-subtitles.mp4"), "video", "Valley")
+    window.play_from(video, [video])
+    page = window.video_page
+    window.activateWindow()
+    qtbot.waitUntil(window.isActiveWindow)
+    assert page.controls.isVisible() and window.now_bar.isVisible()
+
+    if use_button:
+        qtbot.mouseClick(page.fullscreen, Qt.MouseButton.LeftButton)
+    else:
+        qtbot.keyClick(window, Qt.Key.Key_F)
+    assert window.isFullScreen()
+    assert not page.controls.isVisible() and not window.now_bar.isVisible()
+    qtbot.waitUntil(lambda: page.surface.size() == window.size())
+
+    qtbot.mouseMove(page.surface, page.surface.rect().bottomRight())
+    qtbot.wait(150)
+    assert not page.controls.isVisible() and not window.now_bar.isVisible()
+    muted = window.now_bar.mute.isChecked()
+    qtbot.keyClick(window, Qt.Key.Key_M)
+    assert window.now_bar.mute.isChecked() != muted
+    assert not page.controls.isVisible() and not window.now_bar.isVisible()
+
+    qtbot.keyClick(window, exit_key)
+    assert not window.isFullScreen()
+    assert page.controls.isVisible() and window.now_bar.isVisible()
+
+
 def test_video_position_and_preferences_survive_window_restart(
     window: MainWindow, qtbot: QtBot, media_fixtures: Path, tmp_path: Path
 ) -> None:
