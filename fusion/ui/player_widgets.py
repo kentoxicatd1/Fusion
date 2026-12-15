@@ -1,8 +1,20 @@
-from PySide6.QtCore import QAbstractListModel, QMimeData, QModelIndex, QSize, Qt, Signal
-from PySide6.QtGui import QDrag, QDropEvent, QIcon, QMouseEvent, QPixmap, QResizeEvent
+from PySide6.QtCore import QAbstractListModel, QMimeData, QModelIndex, QSize, Qt, QTimer, Signal
+from PySide6.QtGui import (
+    QCursor,
+    QDrag,
+    QDropEvent,
+    QIcon,
+    QMouseEvent,
+    QPainterPath,
+    QPixmap,
+    QRegion,
+    QResizeEvent,
+)
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QApplication,
     QFrame,
+    QGridLayout,
     QHBoxLayout,
     QListView,
     QPushButton,
@@ -77,6 +89,7 @@ class NowBar(QFrame):
         self.setObjectName("nowBar")
         self.setMinimumHeight(96)
         layout = QHBoxLayout(self)
+        self.row = layout
         layout.setContentsMargins(14, 8, 14, 8)
         layout.setSpacing(10)
 
@@ -102,6 +115,7 @@ class NowBar(QFrame):
         center.setContentsMargins(2, 0, 2, 0)
         center.setSpacing(2)
         actions = QHBoxLayout()
+        self.actions_row = actions
         actions.setSpacing(5)
         actions.addStretch()
         self.shuffle = tool("shuffle", "Shuffle")
@@ -118,6 +132,7 @@ class NowBar(QFrame):
         actions.addStretch()
         center.addLayout(actions)
         timeline = QHBoxLayout()
+        self.timeline = timeline
         timeline.setSpacing(8)
         self.elapsed = label("0:00", "small")
         self.total = label("0:00", "small")
@@ -368,6 +383,107 @@ class QueuePanel(QFrame):
             self.remove_requested.emit(current)
 
 
+class FullscreenControls(QFrame):
+    """Float the existing controls over mpv without resizing its video surface."""
+
+    def __init__(self, parent: QWidget) -> None:
+        super().__init__(parent)
+        self.setObjectName("fullscreenControls")
+        # mpv renders in a native child window. A regular painted sibling sits behind it.
+        self.setAttribute(Qt.WidgetAttribute.WA_DontCreateNativeAncestors)
+        self.setAttribute(Qt.WidgetAttribute.WA_NativeWindow)
+        self.hide()
+        layout = QGridLayout(self)
+        layout.setContentsMargins(18, 12, 18, 12)
+        layout.setVerticalSpacing(7)
+        layout.setColumnStretch(0, 1)
+        layout.setColumnStretch(2, 1)
+        self.timeline = QHBoxLayout()
+        self.timeline.setSpacing(10)
+        layout.addLayout(self.timeline, 0, 0, 1, 3)
+        self.sound = QHBoxLayout()
+        self.transport = QHBoxLayout()
+        self.options = QHBoxLayout()
+        for column, row in enumerate((self.sound, self.transport, self.options)):
+            row.setSpacing(5)
+            layout.addLayout(row, 1, column)
+        layout.setAlignment(self.sound, Qt.AlignmentFlag.AlignLeft)
+        layout.setAlignment(self.options, Qt.AlignmentFlag.AlignRight)
+        self._originals: list[tuple[QHBoxLayout, int, int, QWidget]] = []
+        # The native video window can consume mouse events before Qt sees them.
+        self._pointer = QTimer(self, interval=50)
+        self._pointer.timeout.connect(self._check_pointer)
+        self._idle = QTimer(self, interval=3000, singleShot=True)
+        self._idle.timeout.connect(self._hide_idle)
+
+    def _move(self, widget: QWidget, source: QHBoxLayout, target: QHBoxLayout) -> None:
+        index = source.indexOf(widget)
+        stretch = source.stretch(index)
+        self._originals.append((source, index, stretch, widget))
+        target.addWidget(widget, stretch)
+
+    def begin(self, page: "VideoPage", bar: NowBar) -> None:
+        self._surface = page.surface
+        for widget in (bar.elapsed, bar.seek, bar.total):
+            self._move(widget, bar.timeline, self.timeline)
+        for control in (bar.mute, bar.volume):
+            self._move(control, bar.row, self.sound)
+        self._move(bar.previous, bar.actions_row, self.transport)
+        self._move(page.rewind, page.controls_row, self.transport)
+        self._move(bar.play, bar.actions_row, self.transport)
+        self._move(page.skip, page.controls_row, self.transport)
+        self._move(bar.next, bar.actions_row, self.transport)
+        for button in (page.speed, page.audio, page.subtitles, page.mini, page.fullscreen):
+            self._move(button, page.controls_row, self.options)
+        self._surface.setCursor(Qt.CursorShape.BlankCursor)
+        self._last_pos = QCursor.pos()
+        self._pointer.start()
+
+    def end(self) -> None:
+        self._pointer.stop()
+        self._idle.stop()
+        self.hide()
+        self._surface.unsetCursor()
+        for source, index, stretch, widget in reversed(self._originals):
+            source.insertWidget(index, widget, stretch)
+        self._originals.clear()
+
+    def _check_pointer(self) -> None:
+        pos = QCursor.pos()
+        if pos == self._last_pos:
+            return
+        self._last_pos = pos
+        if not self._surface.rect().contains(self._surface.mapFromGlobal(pos)):
+            return
+        self._surface.unsetCursor()
+        if self.isHidden():
+            self.reposition()
+            self.show()
+            self.raise_()
+        self._idle.start()
+
+    def _hide_idle(self) -> None:
+        if QApplication.activePopupWidget() or QApplication.mouseButtons():
+            self._idle.start()
+            return
+        self.hide()
+        self._surface.setCursor(Qt.CursorShape.BlankCursor)
+
+    def reposition(self) -> None:
+        bounds = self._surface.geometry()
+        width = min(850, bounds.width() - 36)
+        height = self.sizeHint().height()
+        self.setGeometry(
+            (bounds.width() - width) // 2, bounds.height() - height - 26, width, height
+        )
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        path = QPainterPath()
+        path.addRoundedRect(self.rect(), 14, 14)
+        self.setMask(QRegion(path.toFillPolygon().toPolygon()))
+
+
 class VideoPage(QWidget):
     def __init__(self) -> None:
         super().__init__()
@@ -384,6 +500,7 @@ class VideoPage(QWidget):
         self.controls = QWidget()
         self.controls.setObjectName("videoControls")
         controls = QHBoxLayout(self.controls)
+        self.controls_row = controls
         controls.setContentsMargins(0, 0, 0, 0)
         controls.setSpacing(4)
         self.rewind = tool("back", "Back 10 seconds")
@@ -404,6 +521,23 @@ class VideoPage(QWidget):
         for button in (self.audio, self.subtitles, self.mini, self.fullscreen):
             controls.addWidget(button)
         layout.addWidget(self.controls)
+        self.overlay = FullscreenControls(self)
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        if self.overlay.isVisible():
+            self.overlay.reposition()
+
+    def set_fullscreen(self, enabled: bool, bar: NowBar) -> None:
+        if enabled:
+            self.overlay.begin(self, bar)
+        else:
+            self.overlay.end()
+        glyph = "contract" if enabled else "expand"
+        self.fullscreen.setProperty("glyph", glyph)
+        self.fullscreen.setIcon(icon(glyph, bar.theme.text))
+        self.fullscreen.setToolTip("Exit fullscreen (Esc)" if enabled else "Fullscreen")
+        self.fullscreen.setAccessibleName(self.fullscreen.toolTip())
 
     def set_theme(self, theme: Theme) -> None:
         for button in self.findChildren(QToolButton):

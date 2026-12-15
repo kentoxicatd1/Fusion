@@ -986,12 +986,12 @@ class MainWindow(QMainWindow):
         self.status_line.hide()
         self.video_page.controls.hide()
         self.now_bar.hide()
-        self.video_page.surface.setCursor(Qt.CursorShape.BlankCursor)
+        self.video_page.set_fullscreen(True, self.now_bar)
         self.content_layout.setContentsMargins(0, 0, 0, 0)
         self.showFullScreen()
 
     def _exit_fullscreen(self) -> None:
-        self.video_page.surface.unsetCursor()
+        self.video_page.set_fullscreen(False, self.now_bar)
         self.now_bar.show()
         self.video_page.controls.show()
         self.showNormal()

@@ -6,8 +6,9 @@ from time import monotonic, perf_counter
 from wave import open as wave_open
 
 import pytest
-from PySide6.QtCore import Qt, QTimer
-from PySide6.QtWidgets import QFileDialog, QPushButton, QSlider
+from PySide6.QtCore import QPoint, Qt, QTimer
+from PySide6.QtGui import QCursor
+from PySide6.QtWidgets import QFileDialog, QPushButton, QSlider, QToolButton
 from pytestqt.qtbot import QtBot
 
 from fusion.core.database import LibraryDatabase, MediaItem
@@ -87,8 +88,19 @@ def test_music_eq_and_video_subtitle_controls(
     qtbot.waitUntil(lambda: window.engine.property("sub-text") == "Star over the sea")
 
 
+def test_search_icons_stay_centered(window: MainWindow, qtbot: QtBot) -> None:
+    for theme in ("light", "dark"):
+        window._change_theme(theme)
+        window.search.setText("Fusion")
+        buttons = window.search.findChildren(QToolButton)
+        qtbot.waitUntil(lambda: all(button.isVisible() for button in buttons))
+        assert len(buttons) == 2
+        for button in buttons:
+            assert abs(button.geometry().center().y() - window.search.rect().center().y()) <= 1
+
+
 @pytest.mark.parametrize("use_button, exit_key", [(True, Qt.Key.Key_Escape), (False, Qt.Key.Key_F)])
-def test_fullscreen_keeps_both_control_bars_hidden(
+def test_fullscreen_floats_controls_on_mouse_movement(
     window: MainWindow, qtbot: QtBot, media_fixtures: Path, use_button: bool, exit_key: Qt.Key
 ) -> None:
     video = MediaItem(str(media_fixtures / "videos" / "no-subtitles.mp4"), "video", "Valley")
@@ -106,8 +118,34 @@ def test_fullscreen_keeps_both_control_bars_hidden(
     assert not page.controls.isVisible() and not window.now_bar.isVisible()
     qtbot.waitUntil(lambda: page.surface.size() == window.size())
 
-    qtbot.mouseMove(page.surface, page.surface.rect().bottomRight())
-    qtbot.wait(150)
+    assert not page.overlay.isVisible()
+    assert page.surface.cursor().shape() == Qt.CursorShape.BlankCursor
+    bar = window.now_bar
+    page.overlay._idle.setInterval(350)
+    original = QCursor.pos()
+    target = page.surface.mapToGlobal(page.surface.rect().center())
+    if target == original:
+        target += QPoint(10, 0)
+    try:
+        QCursor.setPos(target)
+        qtbot.waitUntil(page.overlay.isVisible)
+        assert page.surface.cursor().shape() == Qt.CursorShape.ArrowCursor
+        assert page.surface.size() == window.size()
+        assert bar.seek.isVisible() and bar.play.isVisible() and bar.volume.isVisible()
+        assert page.audio.isVisible() and page.subtitles.isVisible() and page.speed.isVisible()
+        muted = bar.mute.isChecked()
+        qtbot.mouseClick(bar.mute, Qt.MouseButton.LeftButton)
+        assert bar.mute.isChecked() != muted
+        window.subtitle_menu.popup(target)
+        qtbot.waitUntil(window.subtitle_menu.isVisible)
+        qtbot.wait(450)
+        assert page.overlay.isVisible()
+        window.subtitle_menu.close()
+        qtbot.waitUntil(page.overlay.isHidden)
+        assert page.surface.cursor().shape() == Qt.CursorShape.BlankCursor
+        assert page.surface.size() == window.size()
+    finally:
+        QCursor.setPos(original)
     assert not page.controls.isVisible() and not window.now_bar.isVisible()
     muted = window.now_bar.mute.isChecked()
     qtbot.keyClick(window, Qt.Key.Key_M)
@@ -117,6 +155,9 @@ def test_fullscreen_keeps_both_control_bars_hidden(
     qtbot.keyClick(window, exit_key)
     assert not window.isFullScreen()
     assert page.controls.isVisible() and window.now_bar.isVisible()
+    assert bar.isAncestorOf(bar.play) and page.controls.isAncestorOf(page.fullscreen)
+    assert not page.overlay.isVisible()
+    assert page.surface.cursor().shape() == Qt.CursorShape.ArrowCursor
 
 
 def test_video_position_and_preferences_survive_window_restart(

@@ -76,6 +76,7 @@ PATHS = {
     "mute": "M3 9h4l5-4v14l-5-4H3z M16 10l5 5m0-5-5 5",
     "queue": "M4 6h16M4 11h16M4 16h8m4-2 5 4-5 4z",
     "expand": "M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5",
+    "contract": "M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5",
     "minimize": "M3 5h18v14H3z M13 11h5v5h-5z",
     "search": "M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm5 11.5 4.5 4.5",
     "folder": "M3 7h7l2 2h9v10H3z",
@@ -217,6 +218,9 @@ def stylesheet(t: Theme) -> str:
     QFrame#sidebar, QFrame#nowBar, QFrame#queuePanel {{ background: {t.sidebar}; }}
     QFrame#sidebar {{ border-right: 1px solid {t.border}; }}
     QFrame#nowBar {{ border-top: 1px solid {t.border}; }}
+    QFrame#fullscreenControls {{ background: {t.sidebar}; border: 1px solid {t.border}; border-radius: 14px; }}
+    QFrame#fullscreenControls QLabel {{ font-size: 12px; color: {t.text}; }}
+    QFrame#fullscreenControls QToolButton::menu-indicator {{ image: none; }}
     QFrame#queuePanel {{ border-left: 1px solid {t.border}; }}
     QFrame[card="true"] {{ background: {t.panel}; border-radius: 14px; }}
     QLabel[role="display"] {{ font-size: 36px; font-weight: 700; }}
@@ -255,6 +259,10 @@ def stylesheet(t: Theme) -> str:
     QToolButton#playPause {{ min-width: 36px; min-height: 36px; border-radius: 21px; }}
     QToolButton#playPause:hover {{ background: {t.tint}; border-color: {t.accent}; }}
     QLineEdit {{ selection-background-color: {t.accent}; }}
+    QLineEdit#librarySearch {{ padding: 0 3px; }}
+    QLineEdit#librarySearch QToolButton {{
+        min-width: 0; min-height: 0; padding: 0; border: none; background: transparent;
+    }}
     QComboBox::drop-down {{ border: none; subcontrol-origin: padding; width: 20px; }}
     QComboBox::down-arrow {{ width: 6px; height: 6px; border-right: 1px solid {t.muted}; border-bottom: 1px solid {t.muted}; }}
     QComboBox QAbstractItemView, QMenu {{ background: {t.sidebar}; color: {t.text}; border: 1px solid {t.border}; selection-background-color: {t.tint}; }}
