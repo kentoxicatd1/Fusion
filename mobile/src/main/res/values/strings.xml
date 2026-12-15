@@ -1,0 +1,5 @@
+<resources>
+    <string name="enable_equalizer">Enable equalizer</string>
+    <string name="scanning">Scanning · %1$d</string>
+    <string name="rate">%1$s×</string>
+</resources>

@@ -1,6 +1,14 @@
 # Fusion
 
-Fusion is a desktop player for local music and video. It uses Qt for the interface, libmpv for playback, and a local SQLite library. Dark is the default theme. Light is available under **Settings → Appearance**.
+Fusion plays local music and video on Windows and Android. The desktop player uses Qt for the interface, libmpv for playback, and a local SQLite library. Dark is the default theme. Light is available under **Settings → Appearance**.
+
+## Run on Android
+
+1. Download the [Fusion 1.1.0 APK](https://github.com/kentoxicatd1/Fusion/releases/download/android-v1.1.0/Fusion-Android-1.1.0.apk) on a phone running Android 8.0 or later.
+2. Open the APK and select **Install** or **Update**.
+3. Tap **Add folder** to choose your music and videos. Open **Settings → Equalizer** to adjust the ten bands, preamp, and presets.
+
+See the [Android guide and source](mobile/) for playback controls, build instructions, and differences from the desktop player. The [Android release](https://github.com/kentoxicatd1/Fusion/releases/tag/android-v1.1.0) includes the SHA-256 checksum.
 
 ## Run on Windows
 

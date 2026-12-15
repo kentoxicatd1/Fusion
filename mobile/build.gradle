@@ -1,0 +1,49 @@
+plugins {
+    id 'com.android.application' version '9.2.1'
+}
+
+def keyFile = file(System.getProperty('user.home') + '/.android/fusion-mobile.properties')
+def keys = new Properties()
+if (keyFile.exists()) keyFile.withInputStream { keys.load(it) }
+
+android {
+    namespace = 'com.kentoxicatd.fusion'
+    compileSdk = 36
+    defaultConfig {
+        applicationId = 'com.kentoxicatd.fusion'
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 2
+        versionName = '1.1.0'
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    signingConfigs {
+        if (keys.password) {
+            release {
+                storeFile = new File(keyFile.parentFile, 'fusion-mobile.p12')
+                storePassword = keys.password
+                keyAlias = 'fusion'
+                keyPassword = keys.password
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (keys.password) signingConfig = signingConfigs.release
+            minifyEnabled = true
+            shrinkResources = true
+        }
+    }
+}
+
+dependencies {
+    def media3 = '1.10.1'
+    implementation "androidx.media3:media3-exoplayer:$media3"
+    implementation "androidx.media3:media3-session:$media3"
+    implementation "androidx.media3:media3-ui:$media3"
+    implementation 'androidx.activity:activity:1.13.0'
+    testImplementation 'junit:junit:4.13.2'
+}

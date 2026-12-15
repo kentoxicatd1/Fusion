@@ -1,0 +1,9 @@
+<resources>
+    <style name="FusionTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#a995ff</item>
+        <item name="android:windowBackground">#12131a</item>
+        <item name="android:navigationBarColor">#12131a</item>
+        <item name="android:statusBarColor">#12131a</item>
+    </style>
+</resources>
