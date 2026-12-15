@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fusion-media-player"
-version = "1.0.3"
+version = "1.0.4"
 description = "Fusion local music and video player"
 license = "GPL-3.0-only"
 requires-python = ">=3.11"

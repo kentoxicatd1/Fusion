@@ -430,6 +430,9 @@ class MainWindow(QMainWindow):
         else:
             self.heading.setToolTip("")
         self.stack.setCurrentIndex(index)
+        video_visible = self.stack.currentWidget() is self.video_page
+        self.now_bar.rewind.setVisible(video_visible)
+        self.now_bar.skip.setVisible(video_visible)
 
     def _change_theme(self, value: str) -> None:
         self._theme = LIGHT if value == "light" else DARK

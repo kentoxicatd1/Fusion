@@ -88,22 +88,35 @@ def test_music_eq_and_video_subtitle_controls(
     qtbot.waitUntil(lambda: window.engine.property("sub-text") == "Star over the sea")
 
 
-def test_ten_second_buttons_seek_inside_the_current_song(
+def test_ten_second_buttons_only_appear_in_the_video_player(
     window: MainWindow, qtbot: QtBot, media_fixtures: Path
 ) -> None:
     song = MediaItem(str(media_fixtures / "music" / "tagged.mp3"), "music", "Northern Lights")
+    video = MediaItem(str(media_fixtures / "videos" / "no-subtitles.mp4"), "video", "Valley")
+    bar = window.now_bar
+    assert bar.rewind.isHidden() and bar.skip.isHidden()
     window.play_from(song, [song])
+    assert bar.rewind.isHidden() and bar.skip.isHidden()
+    assert bar.previous.isVisible() and bar.play.isVisible() and bar.next.isVisible()
+    window.play_from(video, [video, song])
+    assert bar.rewind.isVisible() and bar.skip.isVisible()
+    window.show_page("music")
+    assert bar.rewind.isHidden() and bar.skip.isHidden()
+    qtbot.mouseClick(bar.expand, Qt.MouseButton.LeftButton)
+    assert bar.rewind.isVisible() and bar.skip.isVisible()
     engine = window.engine
-    qtbot.waitUntil(lambda: engine.position > 0.1)
+    qtbot.waitUntil(lambda: engine.path == video.path and engine.position > 0.1)
     engine.set_paused(True)
     engine.seek(1)
     qtbot.waitUntil(lambda: abs(engine.position - 1) < 0.15)
-    bar = window.now_bar
     qtbot.mouseClick(bar.skip, Qt.MouseButton.LeftButton)
     qtbot.waitUntil(lambda: abs(engine.position - 11) < 0.15)
     qtbot.mouseClick(bar.rewind, Qt.MouseButton.LeftButton)
     qtbot.waitUntil(lambda: abs(engine.position - 1) < 0.15)
-    assert engine.paused and window.current_item == song
+    assert engine.paused and window.current_item == video
+    window.play_next()
+    assert window.current_item == song
+    assert bar.rewind.isHidden() and bar.skip.isHidden()
 
 
 def test_search_icons_stay_centered(window: MainWindow, qtbot: QtBot) -> None:
