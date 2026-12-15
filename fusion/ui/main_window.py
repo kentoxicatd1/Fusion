@@ -338,6 +338,8 @@ class MainWindow(QMainWindow):
 
         bar = self.now_bar
         bar.play.clicked.connect(self.play_pause)
+        bar.rewind.clicked.connect(lambda: self._relative_seek(-10))
+        bar.skip.clicked.connect(lambda: self._relative_seek(10))
         bar.previous.clicked.connect(self.play_previous)
         bar.next.clicked.connect(self.play_next)
         bar.volume.valueChanged.connect(self._volume)
@@ -352,8 +354,6 @@ class MainWindow(QMainWindow):
         self.queue_panel.remove_requested.connect(self._remove_queue)
         self.queue_panel.move_requested.connect(self._move_queue)
         page = self.video_page
-        page.rewind.clicked.connect(lambda: self._relative_seek(-10))
-        page.skip.clicked.connect(lambda: self._relative_seek(10))
         page.fullscreen.clicked.connect(self._toggle_fullscreen)
         page.mini.clicked.connect(self._toggle_mini)
 

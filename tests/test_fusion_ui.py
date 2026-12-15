@@ -88,6 +88,24 @@ def test_music_eq_and_video_subtitle_controls(
     qtbot.waitUntil(lambda: window.engine.property("sub-text") == "Star over the sea")
 
 
+def test_ten_second_buttons_seek_inside_the_current_song(
+    window: MainWindow, qtbot: QtBot, media_fixtures: Path
+) -> None:
+    song = MediaItem(str(media_fixtures / "music" / "tagged.mp3"), "music", "Northern Lights")
+    window.play_from(song, [song])
+    engine = window.engine
+    qtbot.waitUntil(lambda: engine.position > 0.1)
+    engine.set_paused(True)
+    engine.seek(1)
+    qtbot.waitUntil(lambda: abs(engine.position - 1) < 0.15)
+    bar = window.now_bar
+    qtbot.mouseClick(bar.skip, Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(lambda: abs(engine.position - 11) < 0.15)
+    qtbot.mouseClick(bar.rewind, Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(lambda: abs(engine.position - 1) < 0.15)
+    assert engine.paused and window.current_item == song
+
+
 def test_search_icons_stay_centered(window: MainWindow, qtbot: QtBot) -> None:
     for theme in ("light", "dark"):
         window._change_theme(theme)
@@ -132,6 +150,8 @@ def test_fullscreen_floats_controls_on_mouse_movement(
         assert page.surface.cursor().shape() == Qt.CursorShape.ArrowCursor
         assert page.surface.size() == window.size()
         assert bar.seek.isVisible() and bar.play.isVisible() and bar.volume.isVisible()
+        assert bar.rewind.isVisible() and bar.skip.isVisible()
+        assert bar.rewind.x() < bar.play.x() < bar.skip.x()
         assert page.audio.isVisible() and page.subtitles.isVisible() and page.speed.isVisible()
         muted = bar.mute.isChecked()
         qtbot.mouseClick(bar.mute, Qt.MouseButton.LeftButton)
@@ -156,6 +176,7 @@ def test_fullscreen_floats_controls_on_mouse_movement(
     assert not window.isFullScreen()
     assert page.controls.isVisible() and window.now_bar.isVisible()
     assert bar.isAncestorOf(bar.play) and page.controls.isAncestorOf(page.fullscreen)
+    assert bar.isAncestorOf(bar.rewind) and bar.isAncestorOf(bar.skip)
     assert not page.overlay.isVisible()
     assert page.surface.cursor().shape() == Qt.CursorShape.ArrowCursor
 

@@ -83,7 +83,6 @@ PATHS = {
     "plus": "M12 5v14m-7-7h14",
     "close": "M6 6l12 12M18 6 6 18",
     "back": "M20 12H4m6-6-6 6 6 6",
-    "forward": "M4 12h16m-6-6 6 6-6 6",
     "chevron": "M6 9l6 6 6-6",
     "subtitle": "M3 5h18v14H3z M6 12h5m3 0h4m-12 4h12",
     "audio": "M4 14v-2a8 8 0 0 1 16 0v2m-16 0h4v6H4zm12 0h4v6h-4z",
@@ -256,6 +255,7 @@ def stylesheet(t: Theme) -> str:
     }}
     QPushButton[tab="true"] {{ min-height: 29px; }}
     QToolButton {{ min-width: 26px; min-height: 26px; padding: 3px; }}
+    QToolButton[timeJump="true"] {{ min-width: 36px; font-weight: 600; }}
     QToolButton#playPause {{ min-width: 36px; min-height: 36px; border-radius: 21px; }}
     QToolButton#playPause:hover {{ background: {t.tint}; border-color: {t.accent}; }}
     QLineEdit {{ selection-background-color: {t.accent}; }}

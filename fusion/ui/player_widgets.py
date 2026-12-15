@@ -121,13 +121,25 @@ class NowBar(QFrame):
         self.shuffle = tool("shuffle", "Shuffle")
         self.shuffle.setCheckable(True)
         self.previous = tool("previous", "Previous track")
+        self.rewind = QToolButton()
+        self.skip = QToolButton()
+        for button, text, description in (
+            (self.rewind, "−10s", "Back 10 seconds"),
+            (self.skip, "+10s", "Forward 10 seconds"),
+        ):
+            button.setText(text)
+            button.setToolTip(description)
+            button.setAccessibleName(description)
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.setProperty("timeJump", True)
         self.play = tool("play", "Play")
         self.play.setObjectName("playPause")
         self.play.setProperty("primary", True)
         self.next = tool("next", "Next track")
         self.repeat = tool("repeat", "Repeat off")
         self.repeat.setCheckable(True)
-        for button in (self.shuffle, self.previous, self.play, self.next, self.repeat):
+        self.transport_buttons = (self.previous, self.rewind, self.play, self.skip, self.next)
+        for button in (self.shuffle, *self.transport_buttons, self.repeat):
             actions.addWidget(button)
         actions.addStretch()
         center.addLayout(actions)
@@ -428,11 +440,8 @@ class FullscreenControls(QFrame):
             self._move(widget, bar.timeline, self.timeline)
         for control in (bar.mute, bar.volume):
             self._move(control, bar.row, self.sound)
-        self._move(bar.previous, bar.actions_row, self.transport)
-        self._move(page.rewind, page.controls_row, self.transport)
-        self._move(bar.play, bar.actions_row, self.transport)
-        self._move(page.skip, page.controls_row, self.transport)
-        self._move(bar.next, bar.actions_row, self.transport)
+        for transport_button in bar.transport_buttons:
+            self._move(transport_button, bar.actions_row, self.transport)
         for button in (page.speed, page.audio, page.subtitles, page.mini, page.fullscreen):
             self._move(button, page.controls_row, self.options)
         self._surface.setCursor(Qt.CursorShape.BlankCursor)
@@ -503,10 +512,6 @@ class VideoPage(QWidget):
         self.controls_row = controls
         controls.setContentsMargins(0, 0, 0, 0)
         controls.setSpacing(4)
-        self.rewind = tool("back", "Back 10 seconds")
-        self.skip = tool("forward", "Forward 10 seconds")
-        controls.addWidget(self.rewind)
-        controls.addWidget(self.skip)
         controls.addStretch()
         self.speed = QPushButton("1×")
         self.speed.setObjectName("speedPicker")
@@ -541,4 +546,5 @@ class VideoPage(QWidget):
 
     def set_theme(self, theme: Theme) -> None:
         for button in self.findChildren(QToolButton):
-            button.setIcon(icon(button.property("glyph"), theme.text))
+            if glyph := button.property("glyph"):
+                button.setIcon(icon(glyph, theme.text))
